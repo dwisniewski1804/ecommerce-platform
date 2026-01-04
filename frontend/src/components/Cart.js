@@ -1,0 +1,162 @@
+import React, { useState, useEffect } from 'react';
+import api from '../services/api';
+
+function Cart() {
+  const [cart, setCart] = useState(null);
+  const [cartId, setCartId] = useState(localStorage.getItem('cartId'));
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [products, setProducts] = useState([]);
+
+  useEffect(() => {
+    if (cartId) {
+      loadCart();
+      loadProducts();
+    }
+  }, [cartId]);
+
+  const loadProducts = async () => {
+    try {
+      const data = await api.getProducts(1);
+      setProducts(data.items);
+    } catch (err) {
+      console.error('Failed to load products:', err);
+    }
+  };
+
+  const loadCart = async () => {
+    if (!cartId) return;
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await api.getCart(cartId);
+      setCart(data);
+    } catch (err) {
+      setError(err.message);
+      if (err.message.includes('404')) {
+        // Cart not found, clear it
+        setCartId(null);
+        localStorage.removeItem('cartId');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const createCart = async () => {
+    try {
+      setLoading(true);
+      const data = await api.createCart();
+      setCartId(data.cartId);
+      localStorage.setItem('cartId', data.cartId);
+      await loadCart();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addItem = async (productId, qty) => {
+    if (!cartId) {
+      await createCart();
+      return;
+    }
+    try {
+      await api.addItemToCart(cartId, productId, qty);
+      await loadCart();
+    } catch (err) {
+      alert('Failed to add item: ' + err.message);
+    }
+  };
+
+  const removeItem = async (productId) => {
+    try {
+      await api.removeItemFromCart(cartId, productId);
+      await loadCart();
+    } catch (err) {
+      alert('Failed to remove item: ' + err.message);
+    }
+  };
+
+  const formatPrice = (cents) => {
+    return `$${(cents / 100).toFixed(2)}`;
+  };
+
+  if (!cartId) {
+    return (
+      <div className="cart">
+        <h2>Shopping Cart</h2>
+        <p>No active cart. Create one to start shopping!</p>
+        <button onClick={createCart} disabled={loading}>
+          {loading ? 'Creating...' : 'Create Cart'}
+        </button>
+      </div>
+    );
+  }
+
+  if (loading && !cart) {
+    return <div className="loading">Loading cart...</div>;
+  }
+
+  if (error) {
+    return <div className="error">Error: {error}</div>;
+  }
+
+  return (
+    <div className="cart">
+      <h2>Shopping Cart</h2>
+      {cart && cart.items.length === 0 ? (
+        <p>Your cart is empty.</p>
+      ) : (
+        <>
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Unit Price</th>
+                <th>Quantity</th>
+                <th>Line Total</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cart?.items.map((item) => (
+                <tr key={item.productId}>
+                  <td>{item.title}</td>
+                  <td>{formatPrice(item.unitPrice)}</td>
+                  <td>{item.qty}</td>
+                  <td>{formatPrice(item.lineTotal)}</td>
+                  <td>
+                    <button onClick={() => removeItem(item.productId)}>Remove</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="cart-total">
+            <strong>Total: {formatPrice(cart?.totalPrice || 0)}</strong>
+          </div>
+        </>
+      )}
+      <div className="add-to-cart">
+        <h3>Add Products to Cart</h3>
+        {products.length === 0 ? (
+          <p>No products available.</p>
+        ) : (
+          <ul>
+            {products.map((product) => (
+              <li key={product.id}>
+                {product.title} - {formatPrice(product.price)}
+                <button onClick={() => addItem(product.id, 1)}>Add to Cart</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default Cart;
+
