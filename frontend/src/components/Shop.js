@@ -10,9 +10,14 @@ function Shop({ onCartClick }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
   const [cartId, setCartId] = useState(localStorage.getItem('cartId'));
+  const [filters, setFilters] = useState({
+    title: '',
+    minPrice: '',
+    maxPrice: '',
+  });
   const observerTarget = useRef(null);
 
-  const loadProducts = useCallback(async (page = 1, append = false) => {
+  const loadProducts = useCallback(async (page = 1, append = false, currentFilters = filters) => {
     try {
       if (append) {
         setLoadingMore(true);
@@ -21,7 +26,19 @@ function Shop({ onCartClick }) {
       }
       setError(null);
       
-      const data = await api.getProducts(page, 20);
+      // Build filter object
+      const filterParams = {};
+      if (currentFilters.title) {
+        filterParams.title = currentFilters.title;
+      }
+      if (currentFilters.minPrice) {
+        filterParams.minPrice = parseInt(currentFilters.minPrice) * 100; // Convert to cents
+      }
+      if (currentFilters.maxPrice) {
+        filterParams.maxPrice = parseInt(currentFilters.maxPrice) * 100; // Convert to cents
+      }
+      
+      const data = await api.getProducts(page, 20, filterParams);
       
       if (append) {
         setProducts(prev => [...prev, ...data.items]);
@@ -37,18 +54,21 @@ function Shop({ onCartClick }) {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, []);
+  }, [filters]);
 
   useEffect(() => {
-    loadProducts(1, false);
-  }, [loadProducts]);
+    // Reset to page 1 when filters change
+    setCurrentPage(1);
+    setProducts([]);
+    loadProducts(1, false, filters);
+  }, [filters.title, filters.minPrice, filters.maxPrice]); // Only reload when filters change
 
   // Infinite scroll observer
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting && hasMore && !loadingMore && !loading) {
-          loadProducts(currentPage + 1, true);
+          loadProducts(currentPage + 1, true, filters);
         }
       },
       { threshold: 0.1 }
@@ -64,13 +84,72 @@ function Shop({ onCartClick }) {
         observer.unobserve(currentTarget);
       }
     };
-  }, [hasMore, loadingMore, loading, currentPage, loadProducts]);
+  }, [hasMore, loadingMore, loading, currentPage, filters, loadProducts]);
+
+  const handleFilterChange = (field, value) => {
+    setFilters(prev => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
+
+  const clearFilters = () => {
+    setFilters({
+      title: '',
+      minPrice: '',
+      maxPrice: '',
+    });
+  };
 
   const addToCart = async (productId) => {
-    let currentCartId = cartId;
+    let currentCartId = cartId || localStorage.getItem('cartId');
     
-    if (!currentCartId) {
-      try {
+    // Try to add item to existing cart, or create new cart if needed
+    try {
+      // If we have a cartId, try to use it first
+      if (currentCartId) {
+        try {
+          await api.addItemToCart(currentCartId, productId, 1);
+          
+          // Success - emit events
+          cartEvents.emit(CART_EVENTS.ITEM_ADDED, {
+            cartId: currentCartId,
+            productId: productId,
+            quantity: 1
+          });
+          cartEvents.emit(CART_EVENTS.CART_UPDATED, { cartId: currentCartId });
+          
+          if (onCartClick) {
+            onCartClick();
+          }
+          
+          // Show success feedback
+          const button = document.querySelector(`[data-product-id="${productId}"]`);
+          if (button) {
+            const originalText = button.textContent;
+            button.textContent = 'Added!';
+            button.disabled = true;
+            setTimeout(() => {
+              button.textContent = originalText;
+              button.disabled = false;
+            }, 1500);
+          }
+          return;
+        } catch (err) {
+          // If cart not found, clear the invalid cartId and create a new one
+          if (err.message && err.message.includes('not found')) {
+            currentCartId = null;
+            setCartId(null);
+            localStorage.removeItem('cartId');
+          } else {
+            // Other error, re-throw
+            throw err;
+          }
+        }
+      }
+      
+      // No cart or cart was invalid - create a new one
+      if (!currentCartId) {
         const newCart = await api.createCart();
         currentCartId = newCart.cartId;
         setCartId(currentCartId);
@@ -78,44 +157,37 @@ function Shop({ onCartClick }) {
         
         // Emit cart created event
         cartEvents.emit(CART_EVENTS.CART_CREATED, { cartId: currentCartId });
-      } catch (err) {
-        alert('Failed to create cart: ' + err.message);
-        return;
-      }
-    }
-    
-    try {
-      await api.addItemToCart(currentCartId, productId, 1);
-      
-      // Emit item added event (webhook-like mechanism)
-      cartEvents.emit(CART_EVENTS.ITEM_ADDED, {
-        cartId: currentCartId,
-        productId: productId,
-        quantity: 1
-      });
-      
-      // Emit cart updated event
-      cartEvents.emit(CART_EVENTS.CART_UPDATED, { cartId: currentCartId });
-      
-      // Notify parent to refresh cart
-      if (onCartClick) {
-        onCartClick();
+        
+        // Now add the item to the new cart
+        await api.addItemToCart(currentCartId, productId, 1);
+        
+        // Emit item added event
+        cartEvents.emit(CART_EVENTS.ITEM_ADDED, {
+          cartId: currentCartId,
+          productId: productId,
+          quantity: 1
+        });
+        cartEvents.emit(CART_EVENTS.CART_UPDATED, { cartId: currentCartId });
+        
+        if (onCartClick) {
+          onCartClick();
+        }
+        
+        // Show success feedback
+        const button = document.querySelector(`[data-product-id="${productId}"]`);
+        if (button && !button.disabled) {
+          const originalText = button.textContent;
+          button.textContent = 'Added!';
+          button.disabled = true;
+          setTimeout(() => {
+            button.textContent = originalText;
+            button.disabled = false;
+          }, 1500);
+        }
       }
     } catch (err) {
       alert('Failed to add to cart: ' + err.message);
       return;
-    }
-    
-    // Show success feedback
-    const button = document.querySelector(`[data-product-id="${productId}"]`);
-    if (button) {
-      const originalText = button.textContent;
-      button.textContent = 'Added!';
-      button.disabled = true;
-      setTimeout(() => {
-        button.textContent = originalText;
-        button.disabled = false;
-      }, 1500);
     }
   };
 
@@ -143,9 +215,62 @@ function Shop({ onCartClick }) {
         <p>Browse our curated selection of games</p>
       </div>
 
-      {products.length === 0 ? (
+      {/* Filters */}
+      <div className="shop-filters">
+        <div className="filters-container">
+          <div className="filter-group">
+            <label htmlFor="filter-title">Search by Title</label>
+            <input
+              id="filter-title"
+              type="text"
+              placeholder="Enter game title..."
+              value={filters.title}
+              onChange={(e) => handleFilterChange('title', e.target.value)}
+              className="filter-input"
+            />
+          </div>
+          
+          <div className="filter-group">
+            <label htmlFor="filter-min-price">Min Price ($)</label>
+            <input
+              id="filter-min-price"
+              type="number"
+              placeholder="0.00"
+              min="0"
+              step="0.01"
+              value={filters.minPrice}
+              onChange={(e) => handleFilterChange('minPrice', e.target.value)}
+              className="filter-input"
+            />
+          </div>
+          
+          <div className="filter-group">
+            <label htmlFor="filter-max-price">Max Price ($)</label>
+            <input
+              id="filter-max-price"
+              type="number"
+              placeholder="999.99"
+              min="0"
+              step="0.01"
+              value={filters.maxPrice}
+              onChange={(e) => handleFilterChange('maxPrice', e.target.value)}
+              className="filter-input"
+            />
+          </div>
+          
+          <button
+            className="filter-clear-btn"
+            onClick={clearFilters}
+            disabled={!filters.title && !filters.minPrice && !filters.maxPrice}
+          >
+            Clear Filters
+          </button>
+        </div>
+      </div>
+
+      {products.length === 0 && !loading ? (
         <div className="shop-empty">
-          <p>No products available at the moment.</p>
+          <p>No products found matching your filters.</p>
         </div>
       ) : (
         <>

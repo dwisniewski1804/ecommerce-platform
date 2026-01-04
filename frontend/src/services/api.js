@@ -50,8 +50,23 @@ class ApiClient {
   }
 
   // Products
-  async getProducts(page = 1, limit = 20) {
-    return this.request(`/products?page=${page}&limit=${limit}`);
+  async getProducts(page = 1, limit = 20, filters = {}) {
+    const params = new URLSearchParams({
+      page: page.toString(),
+      limit: limit.toString(),
+    });
+    
+    if (filters.title) {
+      params.append('title', filters.title);
+    }
+    if (filters.minPrice) {
+      params.append('minPrice', filters.minPrice.toString());
+    }
+    if (filters.maxPrice) {
+      params.append('maxPrice', filters.maxPrice.toString());
+    }
+    
+    return this.request(`/products?${params.toString()}`);
   }
 
   async getProduct(id) {
