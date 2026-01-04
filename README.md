@@ -43,6 +43,15 @@ A REST API for Product Catalog and Shopping Cart management built with Symfony 7
    docker-compose exec php bin/console doctrine:migrations:migrate --no-interaction
    ```
 
+   **To use a different port**, set the `APP_PORT` environment variable:
+   ```bash
+   APP_PORT=3000 docker-compose up -d
+   ```
+   Or add it to your `.env` file:
+   ```
+   APP_PORT=3000
+   ```
+
 2. **Access the application**:
    - **React Frontend**: `http://localhost:8080/` (single-page application)
    - **API Base URL**: `http://localhost:8080`
