@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
 import { cartEvents, CART_EVENTS } from '../utils/cartEvents';
+import MessageBox from './MessageBox';
 
 function CartSidebar({ isOpen, onClose, onItemAdded }) {
   const [cart, setCart] = useState(null);
   const [cartId, setCartId] = useState(localStorage.getItem('cartId'));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [message, setMessage] = useState(null);
+  const [messageType, setMessageType] = useState('error');
 
   useEffect(() => {
     if (isOpen && cartId) {
@@ -96,8 +99,11 @@ function CartSidebar({ isOpen, onClose, onItemAdded }) {
       cartEvents.emit(CART_EVENTS.CART_UPDATED, { cartId: cartId });
       
       await loadCart();
+      setMessage('Item removed from cart');
+      setMessageType('success');
     } catch (err) {
-      alert('Failed to remove item: ' + err.message);
+      setMessage('Failed to remove item: ' + err.message);
+      setMessageType('error');
     }
   };
 
@@ -109,6 +115,11 @@ function CartSidebar({ isOpen, onClose, onItemAdded }) {
 
   return (
     <>
+      <MessageBox 
+        message={message} 
+        type={messageType} 
+        onClose={() => setMessage(null)} 
+      />
       <div className="cart-sidebar-overlay" onClick={onClose}></div>
       <div className="cart-sidebar">
         <div className="cart-sidebar-header">

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
+import MessageBox from './MessageBox';
 
 function Cart() {
   const [cart, setCart] = useState(null);
@@ -9,6 +10,8 @@ function Cart() {
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1 });
+  const [message, setMessage] = useState(null);
+  const [messageType, setMessageType] = useState('error');
 
   useEffect(() => {
     if (cartId) {
@@ -74,8 +77,11 @@ function Cart() {
     try {
       await api.addItemToCart(cartId || localStorage.getItem('cartId'), productId, qty);
       await loadCart();
+      setMessage('Item added to cart successfully');
+      setMessageType('success');
     } catch (err) {
-      alert('Failed to add item: ' + err.message);
+      setMessage('Failed to add item: ' + err.message);
+      setMessageType('error');
     }
   };
 
@@ -83,8 +89,11 @@ function Cart() {
     try {
       await api.removeItemFromCart(cartId, productId);
       await loadCart();
+      setMessage('Item removed from cart');
+      setMessageType('success');
     } catch (err) {
-      alert('Failed to remove item: ' + err.message);
+      setMessage('Failed to remove item: ' + err.message);
+      setMessageType('error');
     }
   };
 
@@ -94,6 +103,11 @@ function Cart() {
 
   return (
     <div className="cart">
+      <MessageBox 
+        message={message} 
+        type={messageType} 
+        onClose={() => setMessage(null)} 
+      />
       <h2>Shopping Cart</h2>
       
       {!cartId && (

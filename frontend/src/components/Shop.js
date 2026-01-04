@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import api from '../services/api';
 import { cartEvents, CART_EVENTS } from '../utils/cartEvents';
+import MessageBox from './MessageBox';
 
 function Shop({ onCartClick }) {
   const [products, setProducts] = useState([]);
@@ -10,6 +11,8 @@ function Shop({ onCartClick }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
   const [cartId, setCartId] = useState(localStorage.getItem('cartId'));
+  const [message, setMessage] = useState(null);
+  const [messageType, setMessageType] = useState('error');
   const [filters, setFilters] = useState({
     title: '',
     minPrice: '',
@@ -186,7 +189,8 @@ function Shop({ onCartClick }) {
         }
       }
     } catch (err) {
-      alert('Failed to add to cart: ' + err.message);
+      setMessage('Failed to add to cart: ' + err.message);
+      setMessageType('error');
       return;
     }
   };
@@ -210,6 +214,11 @@ function Shop({ onCartClick }) {
 
   return (
     <div className="shop">
+      <MessageBox 
+        message={message} 
+        type={messageType} 
+        onClose={() => setMessage(null)} 
+      />
       <div className="shop-header">
         <h1>Discover Great Games</h1>
         <p>Browse our curated selection of games</p>

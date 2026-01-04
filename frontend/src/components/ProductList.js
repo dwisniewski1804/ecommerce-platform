@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import MessageBox from './MessageBox';
 
 function ProductList() {
   const navigate = useNavigate();
@@ -8,6 +9,8 @@ function ProductList() {
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [message, setMessage] = useState(null);
+  const [messageType, setMessageType] = useState('error');
 
   const loadProducts = async (page = 1) => {
     try {
@@ -32,8 +35,11 @@ function ProductList() {
       try {
         await api.deleteProduct(id);
         loadProducts(pagination.page);
+        setMessage('Product deleted successfully');
+        setMessageType('success');
       } catch (err) {
-        alert('Failed to delete product: ' + err.message);
+        setMessage('Failed to delete product: ' + err.message);
+        setMessageType('error');
       }
     }
   };
@@ -52,6 +58,11 @@ function ProductList() {
 
   return (
     <div className="product-list">
+      <MessageBox 
+        message={message} 
+        type={messageType} 
+        onClose={() => setMessage(null)} 
+      />
       <div className="admin-header">
         <h2>Product Management</h2>
         <button onClick={() => navigate('/admin/products/new')}>
