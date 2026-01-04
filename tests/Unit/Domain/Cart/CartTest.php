@@ -53,11 +53,13 @@ class CartTest extends TestCase
         $cart = new Cart();
         $product = $this->createProduct('1', 'Product 1', 1000);
 
-        $cart->addItem($product, 5);
-        $this->assertEquals(5000, $cart->calculateTotalPrice()->getCents());
+        $cart->addItem($product, 3);
+        $this->assertEquals(3000, $cart->calculateTotalPrice()->getCents());
+        $this->assertEquals(3, $cart->getItems()[0]->getQuantity());
 
-        $cart->addItem($product, 7); // Should overwrite, not increment
-        $this->assertEquals(7000, $cart->calculateTotalPrice()->getCents());
+        $cart->addItem($product, 5); // Should increment to 8 (3 + 5), not overwrite to 5
+        $this->assertEquals(8000, $cart->calculateTotalPrice()->getCents());
+        $this->assertEquals(8, $cart->getItems()[0]->getQuantity());
     }
 
     private function createProduct(string $id, string $title, int $priceCents): Product
