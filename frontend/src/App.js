@@ -5,6 +5,7 @@ import ProductList from './components/ProductList';
 import ProductForm from './components/ProductForm';
 import CartSidebar from './components/CartSidebar';
 import api from './services/api';
+import { cartEvents, CART_EVENTS } from './utils/cartEvents';
 import './index.css';
 
 function App() {
@@ -16,6 +17,53 @@ function App() {
     if (cartId) {
       loadCartCount();
     }
+  }, [cartId]);
+
+  // Webhook-like mechanism: Listen for cart events to update badge count
+  useEffect(() => {
+    const handleCartUpdated = (data) => {
+      // Update cart count when cart is updated
+      const currentCartId = localStorage.getItem('cartId');
+      if (data.cartId === currentCartId || data.cartId === cartId) {
+        loadCartCount();
+      }
+    };
+
+    const handleItemAdded = (data) => {
+      // Update cart count when item is added
+      const currentCartId = localStorage.getItem('cartId');
+      if (data.cartId === currentCartId || data.cartId === cartId) {
+        loadCartCount();
+      }
+    };
+
+    const handleItemRemoved = (data) => {
+      // Update cart count when item is removed
+      const currentCartId = localStorage.getItem('cartId');
+      if (data.cartId === currentCartId || data.cartId === cartId) {
+        loadCartCount();
+      }
+    };
+
+    const handleCartCreated = (data) => {
+      // Update cart count when new cart is created
+      setCartId(data.cartId);
+      loadCartCount();
+    };
+
+    // Subscribe to cart events
+    cartEvents.on(CART_EVENTS.CART_UPDATED, handleCartUpdated);
+    cartEvents.on(CART_EVENTS.ITEM_ADDED, handleItemAdded);
+    cartEvents.on(CART_EVENTS.ITEM_REMOVED, handleItemRemoved);
+    cartEvents.on(CART_EVENTS.CART_CREATED, handleCartCreated);
+
+    // Cleanup: Unsubscribe when component unmounts
+    return () => {
+      cartEvents.off(CART_EVENTS.CART_UPDATED, handleCartUpdated);
+      cartEvents.off(CART_EVENTS.ITEM_ADDED, handleItemAdded);
+      cartEvents.off(CART_EVENTS.ITEM_REMOVED, handleItemRemoved);
+      cartEvents.off(CART_EVENTS.CART_CREATED, handleCartCreated);
+    };
   }, [cartId]);
 
   const loadCartCount = async () => {

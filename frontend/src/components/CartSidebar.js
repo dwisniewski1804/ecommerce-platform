@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
+import { cartEvents, CART_EVENTS } from '../utils/cartEvents';
 
 function CartSidebar({ isOpen, onClose, onItemAdded }) {
   const [cart, setCart] = useState(null);
@@ -12,6 +13,52 @@ function CartSidebar({ isOpen, onClose, onItemAdded }) {
       loadCart();
     }
   }, [isOpen, cartId, onItemAdded]);
+
+  // Webhook-like mechanism: Listen for cart events
+  useEffect(() => {
+    const handleItemAdded = (data) => {
+      // Refresh cart when item is added
+      if (data.cartId === cartId || data.cartId === localStorage.getItem('cartId')) {
+        loadCart();
+      }
+    };
+
+    const handleItemRemoved = (data) => {
+      // Refresh cart when item is removed
+      if (data.cartId === cartId || data.cartId === localStorage.getItem('cartId')) {
+        loadCart();
+      }
+    };
+
+    const handleCartUpdated = (data) => {
+      // Refresh cart on any update
+      if (data.cartId === cartId || data.cartId === localStorage.getItem('cartId')) {
+        loadCart();
+      }
+    };
+
+    const handleCartCreated = (data) => {
+      // If a new cart was created, refresh if we're viewing it
+      const currentCartId = localStorage.getItem('cartId');
+      if (data.cartId === currentCartId) {
+        loadCart();
+      }
+    };
+
+    // Subscribe to cart events
+    cartEvents.on(CART_EVENTS.ITEM_ADDED, handleItemAdded);
+    cartEvents.on(CART_EVENTS.ITEM_REMOVED, handleItemRemoved);
+    cartEvents.on(CART_EVENTS.CART_UPDATED, handleCartUpdated);
+    cartEvents.on(CART_EVENTS.CART_CREATED, handleCartCreated);
+
+    // Cleanup: Unsubscribe when component unmounts
+    return () => {
+      cartEvents.off(CART_EVENTS.ITEM_ADDED, handleItemAdded);
+      cartEvents.off(CART_EVENTS.ITEM_REMOVED, handleItemRemoved);
+      cartEvents.off(CART_EVENTS.CART_UPDATED, handleCartUpdated);
+      cartEvents.off(CART_EVENTS.CART_CREATED, handleCartCreated);
+    };
+  }, [cartId, isOpen]);
 
   const loadCart = async () => {
     if (!cartId) {
@@ -38,6 +85,16 @@ function CartSidebar({ isOpen, onClose, onItemAdded }) {
   const removeItem = async (productId) => {
     try {
       await api.removeItemFromCart(cartId, productId);
+      
+      // Emit item removed event (webhook-like mechanism)
+      cartEvents.emit(CART_EVENTS.ITEM_REMOVED, {
+        cartId: cartId,
+        productId: productId
+      });
+      
+      // Emit cart updated event
+      cartEvents.emit(CART_EVENTS.CART_UPDATED, { cartId: cartId });
+      
       await loadCart();
     } catch (err) {
       alert('Failed to remove item: ' + err.message);
