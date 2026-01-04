@@ -1,0 +1,17 @@
+controllers:
+    resource:
+        path: ../src/Product/Presentation/
+        namespace: App\Product\Presentation
+    type: attribute
+
+controllers_cart:
+    resource:
+        path: ../src/Cart/Presentation/
+        namespace: App\Cart\Presentation
+    type: attribute
+
+controllers_shared:
+    resource:
+        path: ../src/Shared/Presentation/
+        namespace: App\Shared\Presentation
+    type: attribute

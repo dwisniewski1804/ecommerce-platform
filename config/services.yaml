@@ -1,0 +1,73 @@
+parameters:
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    # Product Module - Repository Port -> Adapter
+    App\Product\Domain\Repository\ProductRepositoryInterface:
+        alias: App\Product\Infrastructure\Persistence\ProductRepository
+
+    # Cart Module - Repository Port -> Adapter
+    App\Cart\Domain\Repository\CartRepositoryInterface:
+        alias: App\Cart\Infrastructure\Persistence\CartRepository
+
+    # Product Module - Command Handlers
+    App\Product\Application\Command\:
+        resource: '../src/Product/Application/Command/*Handler.php'
+        public: true
+
+    # Cart Module - Command Handlers
+    App\Cart\Application\Command\:
+        resource: '../src/Cart/Application/Command/*Handler.php'
+        public: true
+
+    # Product Module - Query Handlers
+    App\Product\Application\Query\:
+        resource: '../src/Product/Application/Query/*Handler.php'
+        public: true
+
+    # Cart Module - Query Handlers
+    App\Cart\Application\Query\:
+        resource: '../src/Cart/Application/Query/*Handler.php'
+        public: true
+
+    # Shared Infrastructure - Command Bus
+    App\Shared\Infrastructure\Application\SimpleCommandBus:
+        arguments:
+            $container: '@service_container'
+        public: true
+
+    App\Shared\Application\CommandBusInterface:
+        alias: App\Shared\Infrastructure\Application\SimpleCommandBus
+        public: true
+
+    # Shared Infrastructure - Query Bus
+    App\Shared\Infrastructure\Application\SimpleQueryBus:
+        arguments:
+            $container: '@service_container'
+        public: true
+
+    App\Shared\Application\QueryBusInterface:
+        alias: App\Shared\Infrastructure\Application\SimpleQueryBus
+        public: true
+
+when@test:
+    services:
+        # Ensure aliases are public in test environment
+        App\Shared\Application\CommandBusInterface:
+            alias: App\Shared\Infrastructure\Application\SimpleCommandBus
+            public: true
+        
+        App\Shared\Application\QueryBusInterface:
+            alias: App\Shared\Infrastructure\Application\SimpleQueryBus
+            public: true
+
