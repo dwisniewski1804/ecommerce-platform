@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^7.11.0"
   },
   "devDependencies": {
     "@babel/core": "^7.23.0",
@@ -25,4 +26,3 @@
     "webpack-dev-server": "^4.15.1"
   }
 }
-
