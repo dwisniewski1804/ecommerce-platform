@@ -13,8 +13,8 @@ async def test_admin_page_loads(page: Page):
     # Check page loads
     await expect(page).to_have_url(f'{FRONTEND_URL}/admin')
     
-    # Check admin header
-    admin_header = page.locator('.admin-header, .product-list h2')
+    # Check admin header (use first() to avoid strict mode violation)
+    admin_header = page.locator('.admin-header').first
     await expect(admin_header).to_be_visible()
 
 

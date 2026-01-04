@@ -18,8 +18,8 @@ async def test_navigation_to_admin(page: Page):
     # Check URL changed
     await expect(page).to_have_url(f'{FRONTEND_URL}/admin')
     
-    # Check admin page content
-    await expect(page.locator('.product-list, .admin-header')).to_be_visible()
+    # Check admin page content (use first() to avoid strict mode violation)
+    await expect(page.locator('.admin-header').first).to_be_visible()
 
 
 @pytest.mark.asyncio

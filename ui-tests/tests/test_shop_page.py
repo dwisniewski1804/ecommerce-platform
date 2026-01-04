@@ -50,10 +50,10 @@ async def test_products_display(page: Page):
     
     # Check that at least one product card is visible
     product_cards = page.locator('.product-card')
-    await expect(product_cards.first()).to_be_visible()
+    await expect(product_cards.first).to_be_visible()
     
     # Check product card structure
-    first_card = product_cards.first()
+    first_card = product_cards.first
     await expect(first_card.locator('.product-image')).to_be_visible()
     await expect(first_card.locator('.product-title')).to_be_visible()
     await expect(first_card.locator('.product-price')).to_be_visible()
@@ -72,7 +72,7 @@ async def test_product_card_elements(page: Page):
     count = await product_cards.count()
     
     if count > 0:
-        first_card = product_cards.first()
+        first_card = product_cards.first
         
         # Check all elements exist
         await expect(first_card.locator('.product-image-placeholder')).to_be_visible()

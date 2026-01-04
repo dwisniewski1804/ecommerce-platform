@@ -100,7 +100,7 @@ async def test_add_product_to_cart(page: Page):
     await page.wait_for_selector('.product-card', timeout=10000)
     
     # Get first product's add to cart button
-    first_add_button = page.locator('.product-add-to-cart').first()
+    first_add_button = page.locator('.product-add-to-cart').first
     await expect(first_add_button).to_be_visible()
     
     # Click add to cart
@@ -127,7 +127,7 @@ async def test_cart_updates_after_adding_product(page: Page):
     await page.wait_for_selector('.product-card', timeout=10000)
     
     # Add product to cart
-    await page.locator('.product-add-to-cart').first().click()
+    await page.locator('.product-add-to-cart').first.click()
     await page.wait_for_timeout(1000)
     
     # Open cart
@@ -193,7 +193,7 @@ async def test_remove_item_from_cart(page: Page):
     
     if count > 0:
         # Remove first item
-        await remove_buttons.first().click()
+        await remove_buttons.first.click()
         await page.wait_for_timeout(1000)
         
         # Cart should update (either show empty or have fewer items)
