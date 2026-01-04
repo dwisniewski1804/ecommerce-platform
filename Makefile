@@ -30,7 +30,7 @@ migrate: ## Run database migrations
 	docker-compose exec php bin/console doctrine:migrations:migrate --no-interaction
 
 fixtures: ## Load development fixtures
-	docker-compose exec php bin/console doctrine:fixtures:load --no-interaction
+	docker-compose exec php bin/console doctrine:fixtures:load --no-interaction --append
 
 lint: ## Run PHP Mess Detector
 	docker-compose exec php composer phpmd
