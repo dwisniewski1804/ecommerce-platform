@@ -36,8 +36,27 @@ class ProductController extends AbstractController
     public function list(Request $request): JsonResponse
     {
         $page = max(1, (int) $request->query->get('page', 1));
-        $limit = max(1, (int) $request->query->get('limit', 20));
-        $query = new GetPaginatedProductsQuery($page, $limit);
+        $limit = max(1, min(100, (int) $request->query->get('limit', 20))); // Max 100 items per request
+        
+        // Extract filters
+        $filters = [];
+        if ($request->query->has('title') && $request->query->get('title')) {
+            $filters['title'] = (string) $request->query->get('title');
+        }
+        if ($request->query->has('minPrice')) {
+            $minPrice = (int) $request->query->get('minPrice');
+            if ($minPrice > 0) {
+                $filters['minPrice'] = $minPrice;
+            }
+        }
+        if ($request->query->has('maxPrice')) {
+            $maxPrice = (int) $request->query->get('maxPrice');
+            if ($maxPrice > 0) {
+                $filters['maxPrice'] = $maxPrice;
+            }
+        }
+        
+        $query = new GetPaginatedProductsQuery($page, $limit, $filters);
         $result = $this->queryBus->dispatch($query);
 
         $totalPages = (int) ceil($result['total'] / $limit);
@@ -78,6 +97,12 @@ class ProductController extends AbstractController
                 return $this->errorResponse('DUPLICATE_TITLE', $e->getMessage(), Response::HTTP_CONFLICT);
             }
             return $this->errorResponse('ERROR', $e->getMessage(), Response::HTTP_BAD_REQUEST);
+        } catch (\Doctrine\DBAL\Exception\UniqueConstraintViolationException $e) {
+            // Handle database-level unique constraint violation
+            if (str_contains($e->getMessage(), 'title') || str_contains($e->getMessage(), 'duplicate')) {
+                return $this->errorResponse('DUPLICATE_TITLE', 'Product with this title already exists', Response::HTTP_CONFLICT);
+            }
+            return $this->errorResponse('ERROR', $e->getMessage(), Response::HTTP_BAD_REQUEST);
         }
     }
 
@@ -110,6 +135,12 @@ class ProductController extends AbstractController
             }
             if (str_contains($e->getMessage(), 'already exists')) {
                 return $this->errorResponse('DUPLICATE_TITLE', $e->getMessage(), Response::HTTP_CONFLICT);
+            }
+            return $this->errorResponse('ERROR', $e->getMessage(), Response::HTTP_BAD_REQUEST);
+        } catch (\Doctrine\DBAL\Exception\UniqueConstraintViolationException $e) {
+            // Handle database-level unique constraint violation
+            if (str_contains($e->getMessage(), 'title') || str_contains($e->getMessage(), 'duplicate')) {
+                return $this->errorResponse('DUPLICATE_TITLE', 'Product with this title already exists', Response::HTTP_CONFLICT);
             }
             return $this->errorResponse('ERROR', $e->getMessage(), Response::HTTP_BAD_REQUEST);
         }

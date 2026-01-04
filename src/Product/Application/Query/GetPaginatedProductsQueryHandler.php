@@ -18,7 +18,7 @@ final class GetPaginatedProductsQueryHandler implements QueryHandlerInterface
     {
         assert($query instanceof GetPaginatedProductsQuery);
 
-        return $this->productRepository->findPaginated($query->page, $query->pageSize);
+        return $this->productRepository->findPaginated($query->page, $query->pageSize, $query->filters);
     }
 }
 

@@ -49,17 +49,39 @@ class ProductRepository extends ServiceEntityRepository implements ProductReposi
     }
 
     /**
+     * @param array{title?: string, minPrice?: int, maxPrice?: int} $filters
      * @return array{items: \App\Product\Domain\Product[], total: int}
      */
-    public function findPaginated(int $page, int $pageSize = 20): array
+    public function findPaginated(int $page, int $pageSize = 20, array $filters = []): array
     {
-        $qb = $this->createQueryBuilder('p')
-            ->orderBy('p.createdAt', 'DESC');
+        $qb = $this->createQueryBuilder('p');
 
-        $total = (int) $qb->select('COUNT(p.id)')
+        // Apply filters
+        if (!empty($filters['title'])) {
+            $qb->andWhere('p.title LIKE :title')
+                ->setParameter('title', '%' . $filters['title'] . '%');
+        }
+
+        if (isset($filters['minPrice'])) {
+            $qb->andWhere('p.priceCents >= :minPrice')
+                ->setParameter('minPrice', $filters['minPrice']);
+        }
+
+        if (isset($filters['maxPrice'])) {
+            $qb->andWhere('p.priceCents <= :maxPrice')
+                ->setParameter('maxPrice', $filters['maxPrice']);
+        }
+
+        // Count total with filters (before adding orderBy for PostgreSQL compatibility)
+        $countQb = clone $qb;
+        $total = (int) $countQb->select('COUNT(p.id)')
             ->getQuery()
             ->getSingleScalarResult();
 
+        // Add ordering for paginated results
+        $qb->orderBy('p.createdAt', 'DESC');
+
+        // Get paginated results
         $entities = $qb->select('p')
             ->setFirstResult(($page - 1) * $pageSize)
             ->setMaxResults($pageSize)
