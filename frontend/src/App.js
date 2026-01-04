@@ -1,69 +1,33 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { BrowserRouter, Routes, Route, Link, Navigate } from 'react-router-dom';
 import ProductList from './components/ProductList';
 import ProductForm from './components/ProductForm';
 import Cart from './components/Cart';
 import './index.css';
 
 function App() {
-  const [view, setView] = useState('products');
-  const [editingProduct, setEditingProduct] = useState(null);
-  const [refreshKey, setRefreshKey] = useState(0);
-
-  const handleEdit = (product) => {
-    setEditingProduct(product);
-    setView('form');
-  };
-
-  const handleCreate = () => {
-    setEditingProduct(null);
-    setView('form');
-  };
-
-  const handleSave = () => {
-    setEditingProduct(null);
-    setView('products');
-    setRefreshKey((prev) => prev + 1);
-  };
-
-  const handleCancel = () => {
-    setEditingProduct(null);
-    setView('products');
-  };
-
   return (
-    <div className="app">
-      <header>
-        <h1>GOG Shopping</h1>
-        <nav>
-          <button onClick={() => setView('products')}>Products</button>
-          <button onClick={() => setView('cart')}>Cart</button>
-        </nav>
-      </header>
-      <main>
-        {view === 'products' && (
-          <>
-            <div className="actions">
-              <button onClick={handleCreate}>Create Product</button>
-            </div>
-            <ProductList
-              key={refreshKey}
-              onEdit={handleEdit}
-              onDelete={() => setRefreshKey((prev) => prev + 1)}
-            />
-          </>
-        )}
-        {view === 'form' && (
-          <ProductForm
-            product={editingProduct}
-            onSave={handleSave}
-            onCancel={handleCancel}
-          />
-        )}
-        {view === 'cart' && <Cart />}
-      </main>
-    </div>
+    <BrowserRouter>
+      <div className="app">
+        <header>
+          <h1>GOG Shopping</h1>
+          <nav>
+            <Link to="/">Cart</Link>
+            <Link to="/admin">Admin</Link>
+          </nav>
+        </header>
+        <main>
+          <Routes>
+            <Route path="/" element={<Cart />} />
+            <Route path="/admin" element={<ProductList />} />
+            <Route path="/admin/products/new" element={<ProductForm />} />
+            <Route path="/admin/products/:id/edit" element={<ProductForm />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+      </div>
+    </BrowserRouter>
   );
 }
 
 export default App;
-

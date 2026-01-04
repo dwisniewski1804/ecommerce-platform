@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 
-function ProductList({ onEdit, onDelete }) {
+function ProductList() {
+  const navigate = useNavigate();
   const [products, setProducts] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1 });
   const [loading, setLoading] = useState(true);
@@ -50,7 +52,12 @@ function ProductList({ onEdit, onDelete }) {
 
   return (
     <div className="product-list">
-      <h2>Products</h2>
+      <div className="admin-header">
+        <h2>Product Management</h2>
+        <button onClick={() => navigate('/admin/products/new')}>
+          Create Product
+        </button>
+      </div>
       {products.length === 0 ? (
         <p>No products found.</p>
       ) : (
@@ -71,7 +78,9 @@ function ProductList({ onEdit, onDelete }) {
                   <td>{formatPrice(product.price)}</td>
                   <td>{new Date(product.createdAt).toLocaleDateString()}</td>
                   <td>
-                    <button onClick={() => onEdit(product)}>Edit</button>
+                    <button onClick={() => navigate(`/admin/products/${product.id}/edit`)}>
+                      Edit
+                    </button>
                     <button onClick={() => handleDelete(product.id)}>Delete</button>
                   </td>
                 </tr>
@@ -102,4 +111,3 @@ function ProductList({ onEdit, onDelete }) {
 }
 
 export default ProductList;
-

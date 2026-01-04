@@ -7,20 +7,26 @@ function Cart() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [pagination, setPagination] = useState({ page: 1, totalPages: 1 });
 
   useEffect(() => {
     if (cartId) {
       loadCart();
-      loadProducts();
     }
+    loadProducts();
   }, [cartId]);
 
-  const loadProducts = async () => {
+  const loadProducts = async (page = 1) => {
     try {
-      const data = await api.getProducts(1);
+      setProductsLoading(true);
+      const data = await api.getProducts(page);
       setProducts(data.items);
+      setPagination(data.pagination);
     } catch (err) {
       console.error('Failed to load products:', err);
+    } finally {
+      setProductsLoading(false);
     }
   };
 
@@ -57,13 +63,16 @@ function Cart() {
     }
   };
 
-  const addItem = async (productId, qty) => {
+  const addItem = async (productId, qty = 1) => {
     if (!cartId) {
       await createCart();
-      return;
+      // After creating cart, addItem will be called again
+      const newCart = await api.createCart();
+      setCartId(newCart.cartId);
+      localStorage.setItem('cartId', newCart.cartId);
     }
     try {
-      await api.addItemToCart(cartId, productId, qty);
+      await api.addItemToCart(cartId || localStorage.getItem('cartId'), productId, qty);
       await loadCart();
     } catch (err) {
       alert('Failed to add item: ' + err.message);
@@ -83,80 +92,107 @@ function Cart() {
     return `$${(cents / 100).toFixed(2)}`;
   };
 
-  if (!cartId) {
-    return (
-      <div className="cart">
-        <h2>Shopping Cart</h2>
-        <p>No active cart. Create one to start shopping!</p>
-        <button onClick={createCart} disabled={loading}>
-          {loading ? 'Creating...' : 'Create Cart'}
-        </button>
-      </div>
-    );
-  }
-
-  if (loading && !cart) {
-    return <div className="loading">Loading cart...</div>;
-  }
-
-  if (error) {
-    return <div className="error">Error: {error}</div>;
-  }
-
   return (
     <div className="cart">
       <h2>Shopping Cart</h2>
-      {cart && cart.items.length === 0 ? (
-        <p>Your cart is empty.</p>
-      ) : (
+      
+      {!cartId && (
+        <div className="cart-empty">
+          <p>No active cart. Create one to start shopping!</p>
+          <button onClick={createCart} disabled={loading}>
+            {loading ? 'Creating...' : 'Create Cart'}
+          </button>
+        </div>
+      )}
+
+      {cartId && (
         <>
-          <table>
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Unit Price</th>
-                <th>Quantity</th>
-                <th>Line Total</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cart?.items.map((item) => (
-                <tr key={item.productId}>
-                  <td>{item.title}</td>
-                  <td>{formatPrice(item.unitPrice)}</td>
-                  <td>{item.qty}</td>
-                  <td>{formatPrice(item.lineTotal)}</td>
-                  <td>
-                    <button onClick={() => removeItem(item.productId)}>Remove</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="cart-total">
-            <strong>Total: {formatPrice(cart?.totalPrice || 0)}</strong>
+          {loading && !cart && <div className="loading">Loading cart...</div>}
+          
+          {error && <div className="error">Error: {error}</div>}
+
+          {cart && (
+            <>
+              {cart.items.length === 0 ? (
+                <p>Your cart is empty.</p>
+              ) : (
+                <>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th>Unit Price</th>
+                        <th>Quantity</th>
+                        <th>Line Total</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {cart.items.map((item) => (
+                        <tr key={item.productId}>
+                          <td>{item.title}</td>
+                          <td>{formatPrice(item.unitPrice)}</td>
+                          <td>{item.qty}</td>
+                          <td>{formatPrice(item.lineTotal)}</td>
+                          <td>
+                            <button onClick={() => removeItem(item.productId)}>Remove</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <div className="cart-total">
+                    <strong>Total: {formatPrice(cart.totalPrice || 0)}</strong>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+
+          <div className="add-to-cart">
+            <h3>Available Products</h3>
+            {productsLoading ? (
+              <div className="loading">Loading products...</div>
+            ) : products.length === 0 ? (
+              <p>No products available.</p>
+            ) : (
+              <>
+                <ul className="product-list-add">
+                  {products.map((product) => (
+                    <li key={product.id}>
+                      <span className="product-info">
+                        <strong>{product.title}</strong> - {formatPrice(product.price)}
+                      </span>
+                      <button onClick={() => addItem(product.id, 1)}>
+                        Add to Cart
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <div className="pagination">
+                  <button
+                    disabled={pagination.page === 1}
+                    onClick={() => loadProducts(pagination.page - 1)}
+                  >
+                    Previous
+                  </button>
+                  <span>
+                    Page {pagination.page} of {pagination.totalPages}
+                  </span>
+                  <button
+                    disabled={pagination.page >= pagination.totalPages}
+                    onClick={() => loadProducts(pagination.page + 1)}
+                  >
+                    Next
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </>
       )}
-      <div className="add-to-cart">
-        <h3>Add Products to Cart</h3>
-        {products.length === 0 ? (
-          <p>No products available.</p>
-        ) : (
-          <ul>
-            {products.map((product) => (
-              <li key={product.id}>
-                {product.title} - {formatPrice(product.price)}
-                <button onClick={() => addItem(product.id, 1)}>Add to Cart</button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
     </div>
   );
 }
 
 export default Cart;
-

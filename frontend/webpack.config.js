@@ -44,6 +44,7 @@ module.exports = {
     host: '0.0.0.0', // Allow external connections in Docker
     hot: true,
     allowedHosts: 'all', // Allow all hosts for Docker networking
+    historyApiFallback: true, // Enable client-side routing
     proxy: {
       '/api': {
         target: process.env.API_URL || 'http://nginx:80',
