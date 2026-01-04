@@ -1,8 +1,15 @@
 doctrine:
     dbal:
+        # Master/Write connection (PostgreSQL)
         url: '%env(resolve:DATABASE_URL)%'
-        driver: 'pdo_sqlite'
+        driver: 'pdo_pgsql'
+        server_version: '16'
         charset: utf8mb4
+        
+        # Read replicas (for read/write separation)
+        replicas:
+            read1:
+                url: '%env(resolve:DATABASE_READ_URL)%'
 
     orm:
         auto_generate_proxy_classes: true
@@ -28,7 +35,15 @@ doctrine:
 when@test:
     doctrine:
         dbal:
-            dbname_suffix: '_test%env(default::TEST_SUFFIX)%'
+            connections:
+                default:
+                    # Force test database to always use app_test, regardless of environment variables
+                    url: 'pgsql://app:!ChangeMe!@database:5432/app_test?serverVersion=16&charset=utf8'
+                    # Override read replica to also use app_test (or disable replicas entirely)
+                    # This ensures reads don't go to dev database
+                    replicas:
+                        read1:
+                            url: 'pgsql://app:!ChangeMe!@database:5432/app_test?serverVersion=16&charset=utf8'
 
 when@prod:
     doctrine:

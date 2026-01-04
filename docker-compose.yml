@@ -12,7 +12,9 @@ services:
     working_dir: /var/www/html
     environment:
       - APP_ENV=dev
-      - DATABASE_URL=sqlite:///%kernel.project_dir%/var/data.db
+      - DATABASE_URL=pgsql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=16&charset=utf8
+      - DATABASE_READ_URL=pgsql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database_replica:5432/${POSTGRES_DB:-app}?serverVersion=16&charset=utf8
+      - REDIS_URL=redis://redis:6379
     networks:
       - gog-network
 
@@ -59,23 +61,84 @@ services:
       - gog-network
 
 ###> doctrine/doctrine-bundle ###
+  # PostgreSQL Master (Write) Database
   database:
     image: postgres:${POSTGRES_VERSION:-16}-alpine
+    container_name: gog-postgres-master
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-app}
-      # You should definitely change the password in production
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-!ChangeMe!}
       POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_REPLICATION_USER: ${POSTGRES_REPLICATION_USER:-replicator}
+      POSTGRES_REPLICATION_PASSWORD: ${POSTGRES_REPLICATION_PASSWORD:-replicator_password}
+    command: >
+      bash -c "
+      docker-entrypoint.sh postgres
+      -c wal_level=replica
+      -c max_wal_senders=3
+      -c wal_keep_size=1600MB
+      -c hot_standby=on
+      -c max_replication_slots=3
+      "
     healthcheck:
-      test: ["CMD", "pg_isready", "-d", "${POSTGRES_DB:-app}", "-U", "${POSTGRES_USER:-app}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-app} -d ${POSTGRES_DB:-app}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    volumes:
+      - database_master_data:/var/lib/postgresql/data:rw
+      - ./docker/postgresql/init-replication.sh:/docker-entrypoint-initdb.d/init-replication.sh:ro
+    ports:
+      - "${DATABASE_PORT:-5432}:5432"
+    networks:
+      - gog-network
+
+  # PostgreSQL Replica (Read-Only) Database
+  database_replica:
+    image: postgres:${POSTGRES_VERSION:-16}-alpine
+    container_name: gog-postgres-replica
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-!ChangeMe!}
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_REPLICATION_USER: ${POSTGRES_REPLICATION_USER:-replicator}
+      POSTGRES_REPLICATION_PASSWORD: ${POSTGRES_REPLICATION_PASSWORD:-replicator_password}
+      PGUSER: ${POSTGRES_USER:-app}
+    entrypoint: ["/bin/bash", "/docker-entrypoint-replica.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-app} -d ${POSTGRES_DB:-app}"]
+      interval: 5s
       timeout: 5s
       retries: 5
       start_period: 60s
     volumes:
-      - database_data:/var/lib/postgresql/data:rw
-      # You may use a bind-mounted host directory instead, so that it is harder to accidentally remove the volume and lose all your data!
-      # - ./docker/db/data:/var/lib/postgresql/data:rw
+      - database_replica_data:/var/lib/postgresql/data:rw
+      - ./docker/postgresql/replica-entrypoint.sh:/docker-entrypoint-replica.sh:ro
+    ports:
+      - "${DATABASE_REPLICA_PORT:-5433}:5432"
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - gog-network
 ###< doctrine/doctrine-bundle ###
+
+  redis:
+    image: redis:7-alpine
+    container_name: gog-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - gog-network
 
 networks:
   gog-network:
@@ -84,5 +147,7 @@ networks:
 
 volumes:
 ###> doctrine/doctrine-bundle ###
-  database_data:
+  database_master_data:
+  database_replica_data:
 ###< doctrine/doctrine-bundle ###
+  redis_data:
