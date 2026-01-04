@@ -12,6 +12,9 @@ up: ## Start the application
 	@sleep 5
 	docker-compose exec php composer install
 	docker-compose exec php bin/console doctrine:migrations:migrate --no-interaction
+	@echo "Building frontend..."
+	docker-compose run --rm node npm install
+	docker-compose run --rm node npm run build
 	@echo "Application is ready at http://localhost:8080"
 
 down: ## Stop the application
@@ -29,7 +32,17 @@ migrate: ## Run database migrations
 lint: ## Run PHP Mess Detector
 	docker-compose exec php composer phpmd
 
+frontend-build: ## Build React frontend
+	docker-compose run --rm node npm run build
+
+frontend-dev: ## Watch and build React frontend in development mode
+	docker-compose run --rm node npm run dev
+
+frontend-install: ## Install frontend dependencies
+	docker-compose run --rm node npm install
+
 clean: ## Clean up containers and volumes
 	docker-compose down -v
 	rm -rf var/cache/* var/log/*
+	rm -rf frontend/node_modules public/build
 

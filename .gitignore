@@ -31,3 +31,9 @@
 *.sqlite
 *.sqlite3
 
+###> frontend ###
+/frontend/node_modules/
+/frontend/dist/
+/public/build/
+###< frontend ###
+

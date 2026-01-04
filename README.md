@@ -28,6 +28,7 @@ A REST API for Product Catalog and Shopping Cart management built with Symfony 7
 
 - Docker and Docker Compose
 - Make (optional, for convenience commands)
+- Node.js 20+ (for frontend development, or use Docker)
 
 ## Quick Start
 
@@ -42,8 +43,9 @@ A REST API for Product Catalog and Shopping Cart management built with Symfony 7
    docker-compose exec php bin/console doctrine:migrations:migrate --no-interaction
    ```
 
-2. **Access the API**:
-   - Base URL: `http://localhost:8080`
+2. **Access the application**:
+   - **React Frontend**: `http://localhost:8080/` (single-page application)
+   - **API Base URL**: `http://localhost:8080`
    - **API v1 Base URL**: `http://localhost:8080/api/v1`
    - **Interactive API Documentation (Swagger UI)**: `http://localhost:8080/api-docs`
    - **OpenAPI Specification (YAML)**: `http://localhost:8080/api-docs/openapi.yaml`

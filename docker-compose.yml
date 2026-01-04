@@ -29,6 +29,17 @@ services:
     networks:
       - gog-network
 
+  node:
+    image: node:20-alpine
+    container_name: gog-frontend-node
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: sh -c "npm install && npm run build"
+    networks:
+      - gog-network
+
 ###> doctrine/doctrine-bundle ###
   database:
     image: postgres:${POSTGRES_VERSION:-16}-alpine
