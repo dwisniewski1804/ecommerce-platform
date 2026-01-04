@@ -1,0 +1,16 @@
+default:
+  suites:
+    default:
+      paths:
+        - features
+      contexts:
+        - App\Tests\Behat\FeatureContext
+        - App\Tests\Behat\ProductContext
+        - App\Tests\Behat\CartContext
+  extensions:
+    FriendsOfBehat\SymfonyExtension:
+      kernel:
+        class: App\Kernel
+        environment: test
+        debug: true
+
