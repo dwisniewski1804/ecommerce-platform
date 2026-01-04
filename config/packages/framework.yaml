@@ -25,3 +25,5 @@ when@test:
         php_errors:
             log: true
 
+# Explicit test config (also in test/framework.yaml for redundancy)
+

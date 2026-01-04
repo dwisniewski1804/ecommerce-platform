@@ -23,6 +23,9 @@ down: ## Stop the application
 test: ## Run PHPUnit tests
 	docker-compose exec php composer test
 
+test-performance: ## Run performance tests
+	docker-compose exec php vendor/bin/phpunit tests/Performance
+
 behat: ## Run Behat BDD tests
 	docker-compose exec php composer behat
 
@@ -31,6 +34,9 @@ migrate: ## Run database migrations
 
 fixtures: ## Load development fixtures
 	docker-compose exec php bin/console doctrine:fixtures:load --no-interaction --append
+
+fixtures-large: ## Load 10,000 games from CSV for performance testing
+	docker-compose exec php bin/console app:fixtures:load-large --no-interaction --force
 
 lint: ## Run PHP Mess Detector
 	docker-compose exec php composer phpmd
