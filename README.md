@@ -4,15 +4,22 @@ A REST API for Product Catalog and Shopping Cart management built with Symfony 7
 
 ## Features
 
-- **Product Catalog CRUD**: Create, read, update, and delete products with pagination
+- **Product Catalog CRUD**: Create, read, update, and delete products with pagination and filtering
+- **Product Filtering**: Search products by title and filter by price range (min/max)
 - **Shopping Cart**: Manage shopping carts with strict business rules:
   - Maximum 3 distinct products per cart
   - Quantity must be between 1 and 10
   - Automatic total price calculation
+- **React Frontend**: Modern single-page application with:
+  - Infinite scroll for product browsing
+  - Real-time cart updates via event-driven architecture
+  - Product filtering UI
+
 - **Hexagonal Architecture**: Clean separation of concerns with domain, application, infrastructure, and presentation layers
 - **CQRS**: Command Query Responsibility Segregation for clear separation of read and write operations
 - **Value Objects**: Type-safe domain modeling with immutable value objects (e.g., `Money`)
 - **Type Safety**: Strict types enabled throughout the codebase
+- **Comprehensive Testing**: Unit, integration, functional, BDD (Behat), UI (Playwright), and performance tests
 
 ## Tech Stack
 
@@ -20,9 +27,10 @@ A REST API for Product Catalog and Shopping Cart management built with Symfony 7
 - **Language**: PHP 8.2+ (strict types enabled)
 - **Architecture**: Hexagonal Architecture (Ports & Adapters) with CQRS
 - **Database**: SQLite with Doctrine ORM (as infrastructure adapter)
-- **Testing**: PHPUnit 11, Behat (BDD)
+- **Testing**: PHPUnit 11, Behat (BDD), Playwright (UI tests), Performance tests
 - **Code Quality**: PHPMD (PHP Mess Detector)
 - **Containerization**: Docker & Docker Compose
+- **Frontend**: React.js with Webpack, React Router for client-side routing
 
 ## Prerequisites
 
@@ -86,10 +94,17 @@ Future versions (e.g., v2) will be available at `/api/v2/` to maintain backward 
 
 ### Products
 
-#### List Products (Paginated)
+#### List Products (Paginated with Filters)
 ```bash
-GET /api/v1/products?page=1
+GET /api/v1/products?page=1&limit=20&title=Witcher&minPrice=2000&maxPrice=5000
 ```
+
+**Query Parameters:**
+- `page` (optional): Page number (default: 1)
+- `limit` (optional): Items per page (default: 20)
+- `title` (optional): Search products by title (partial match, case-insensitive)
+- `minPrice` (optional): Minimum price in cents
+- `maxPrice` (optional): Maximum price in cents
 
 **Response:**
 ```json
@@ -105,9 +120,10 @@ GET /api/v1/products?page=1
   ],
   "pagination": {
     "page": 1,
-    "pageSize": 3,
+    "pageSize": 20,
     "totalItems": 10,
-    "totalPages": 4
+    "totalPages": 1,
+    "hasMore": false
   }
 }
 ```
@@ -297,9 +313,13 @@ All errors follow this format:
 - **Overwrite quantity**: When adding an item that already exists in the cart, the quantity is overwritten (not incremented)
 - This ensures idempotent behavior: calling the endpoint multiple times with the same parameters produces the same result
 
-### Pagination
+### Pagination & Filtering
 - Products are ordered by `createdAt DESC` (newest first)
-- Page size is fixed at **3 items per page**
+- Default page size is **20 items per page** (configurable via `limit` parameter)
+- Supports filtering by:
+  - **Title**: Partial text search (case-insensitive)
+  - **Price Range**: Filter by minimum and/or maximum price (in cents)
+- Filters can be combined for more precise searches
 
 ### API Versioning
 - **URL-based versioning**: All endpoints are prefixed with `/api/v1/`
@@ -351,8 +371,20 @@ All errors follow this format:
 │   │   └── Domain/
 │   ├── Functional/         # Functional tests for API endpoints
 │   ├── Integration/        # Integration tests
+│   ├── Performance/        # Performance tests for API endpoints
 │   └── Behat/              # BDD tests (Behat)
 │       └── features/       # Gherkin feature files
+├── ui-tests/               # Playwright UI tests (Python)
+│   ├── tests/              # Test files
+│   ├── conftest.py         # Pytest configuration
+│   └── requirements.txt    # Python dependencies
+├── frontend/               # React frontend application
+│   ├── src/                # React source code
+│   │   ├── components/     # React components
+│   │   ├── services/       # API client
+│   │   └── utils/          # Utilities (event system)
+│   ├── public/             # Static assets
+│   └── webpack.config.js   # Webpack configuration
 ├── migrations/             # Database migrations
 ├── docker-compose.yml      # Docker configuration
 ├── phpmd.xml              # PHPMD configuration
@@ -420,6 +452,60 @@ Behat tests are written in Gherkin syntax and test the API from a user perspecti
 
 Feature files are located in `features/` directory.
 
+### UI Tests (Playwright)
+
+End-to-end UI tests using Playwright in Python to verify frontend functionality:
+
+```bash
+make ui-tests
+```
+
+Or manually:
+```bash
+cd ui-tests && pytest
+```
+
+**Test Coverage:**
+- Shop page loading and product display
+- Infinite scroll functionality
+- Cart operations (add/remove items)
+- Navigation between pages
+- Admin product management
+
+**Install UI test dependencies:**
+```bash
+make ui-tests-install
+```
+
+UI tests are located in the `ui-tests/` directory and use Playwright to interact with the React frontend.
+
+### Performance Tests
+
+Performance tests verify API response times under various conditions:
+
+```bash
+make test-performance
+```
+
+Or manually:
+```bash
+docker-compose exec php vendor/bin/phpunit tests/Performance
+```
+
+**Performance Thresholds:**
+- List products: < 200ms
+- List with filters: < 300ms
+- Get single product: < 50ms
+
+**Test Coverage:**
+- Basic list performance
+- Pagination performance across multiple pages
+- Filtering performance (title, price range, combined)
+- Large dataset performance (1000+ products)
+- Concurrent request handling
+
+Performance tests are located in `tests/Performance/` and help ensure the API remains performant as the dataset grows.
+
 ## Development
 
 ### Frontend Development
@@ -472,6 +558,13 @@ docker-compose run --rm node npm install
 
 The frontend is automatically built when you run `make up`. The built files are output to `public/build/` and served by Symfony.
 
+**Frontend Features:**
+- **Infinite Scroll**: Products load automatically as you scroll down (no pagination buttons)
+- **Product Filtering**: Filter by title, minimum price, and maximum price
+- **Real-time Cart Updates**: Cart badge and sidebar update automatically when items are added/removed via event-driven architecture
+- **Client-side Routing**: React Router handles navigation between shop (`/`) and admin (`/admin`) pages
+- **Responsive Design**: GOG.com-inspired dark theme with modern UI/UX
+
 ### Database Migrations
 
 Run migrations:
@@ -497,6 +590,28 @@ docker-compose exec php bin/console doctrine:fixtures:load --no-interaction
 ```
 
 This will populate the database with 10 sample products (GOG games) for testing and development purposes.
+
+**Load 10,000 games for performance testing:**
+```bash
+make fixtures-large
+```
+
+Or manually:
+```bash
+docker-compose exec php bin/console app:fixtures:load-large --no-interaction
+```
+
+This loads 10,000 games from `data/games_10k.csv` with randomized prices across different price ranges to test API performance with large-scale datasets. The CSV file is generated automatically and contains unique game titles with prices in cents.
+
+**Generate/Regenerate the CSV file:**
+```bash
+python3 -c "
+import csv, random
+# ... (see data/games_10k.csv generation script)
+"
+```
+
+The fixture reads from the CSV file in batches of 100 to optimize memory usage during loading.
 
 ### Stopping the Application
 
