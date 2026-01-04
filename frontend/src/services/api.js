@@ -17,16 +17,35 @@ class ApiClient {
 
     try {
       const response = await fetch(url, config);
-      const data = response.status === 204 ? null : await response.json();
+      
+      // Check if response is JSON
+      const contentType = response.headers.get('content-type');
+      const isJson = contentType && contentType.includes('application/json');
+      
+      let data = null;
+      if (response.status === 204) {
+        data = null;
+      } else if (isJson) {
+        data = await response.json();
+      } else {
+        // If not JSON, read as text to get error message
+        const text = await response.text();
+        throw new Error(`Server error: ${response.status} ${response.statusText}. ${text.substring(0, 200)}`);
+      }
       
       if (!response.ok) {
-        throw new Error(data?.error?.message || `HTTP error! status: ${response.status}`);
+        throw new Error(data?.error?.message || data?.error?.code || `HTTP error! status: ${response.status}`);
       }
       
       return data;
     } catch (error) {
       console.error('API request failed:', error);
-      throw error;
+      // If it's already an Error with a message, rethrow it
+      if (error instanceof Error) {
+        throw error;
+      }
+      // Otherwise wrap it
+      throw new Error(error.message || 'Unknown error occurred');
     }
   }
 
