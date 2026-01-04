@@ -52,3 +52,9 @@ clean: ## Clean up containers and volumes
 	rm -rf var/cache/* var/log/*
 	rm -rf frontend/node_modules public/build
 
+ui-tests: ## Run UI tests with Playwright
+	cd ui-tests && pip install -q -r requirements.txt && playwright install chromium && pytest -v
+
+ui-tests-install: ## Install UI test dependencies
+	cd ui-tests && pip install -r requirements.txt && playwright install chromium
+
