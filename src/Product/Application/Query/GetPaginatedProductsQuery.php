@@ -9,7 +9,7 @@ final readonly class GetPaginatedProductsQuery implements QueryInterface
 {
     public function __construct(
         public int $page,
-        public int $pageSize = 3
+        public int $pageSize = 20
     ) {
     }
 }

@@ -1,31 +1,70 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import api from '../services/api';
 import { cartEvents, CART_EVENTS } from '../utils/cartEvents';
 
 function Shop({ onCartClick }) {
   const [products, setProducts] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, totalPages: 1 });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
   const [cartId, setCartId] = useState(localStorage.getItem('cartId'));
+  const observerTarget = useRef(null);
 
-  useEffect(() => {
-    loadProducts();
-  }, []);
-
-  const loadProducts = async (page = 1) => {
+  const loadProducts = useCallback(async (page = 1, append = false) => {
     try {
-      setLoading(true);
+      if (append) {
+        setLoadingMore(true);
+      } else {
+        setLoading(true);
+      }
       setError(null);
-      const data = await api.getProducts(page);
-      setProducts(data.items);
-      setPagination(data.pagination);
+      
+      const data = await api.getProducts(page, 20);
+      
+      if (append) {
+        setProducts(prev => [...prev, ...data.items]);
+      } else {
+        setProducts(data.items);
+      }
+      
+      setHasMore(data.pagination.hasMore || false);
+      setCurrentPage(page);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    loadProducts(1, false);
+  }, [loadProducts]);
+
+  // Infinite scroll observer
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !loadingMore && !loading) {
+          loadProducts(currentPage + 1, true);
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    const currentTarget = observerTarget.current;
+    if (currentTarget) {
+      observer.observe(currentTarget);
+    }
+
+    return () => {
+      if (currentTarget) {
+        observer.unobserve(currentTarget);
+      }
+    };
+  }, [hasMore, loadingMore, loading, currentPage, loadProducts]);
 
   const addToCart = async (productId) => {
     let currentCartId = cartId;
@@ -84,7 +123,7 @@ function Shop({ onCartClick }) {
     return `$${(cents / 100).toFixed(2)}`;
   };
 
-  if (loading) {
+  if (loading && products.length === 0) {
     return (
       <div className="shop-loading">
         <div className="loading-spinner"></div>
@@ -93,7 +132,7 @@ function Shop({ onCartClick }) {
     );
   }
 
-  if (error) {
+  if (error && products.length === 0) {
     return <div className="error">Error: {error}</div>;
   }
 
@@ -133,27 +172,20 @@ function Shop({ onCartClick }) {
             ))}
           </div>
 
-          {pagination.totalPages > 1 && (
-            <div className="pagination">
-              <button
-                disabled={pagination.page === 1}
-                onClick={() => loadProducts(pagination.page - 1)}
-                className="pagination-btn"
-              >
-                Previous
-              </button>
-              <span className="pagination-info">
-                Page {pagination.page} of {pagination.totalPages}
-              </span>
-              <button
-                disabled={pagination.page >= pagination.totalPages}
-                onClick={() => loadProducts(pagination.page + 1)}
-                className="pagination-btn"
-              >
-                Next
-              </button>
-            </div>
-          )}
+          {/* Infinite scroll trigger */}
+          <div ref={observerTarget} className="infinite-scroll-trigger">
+            {loadingMore && (
+              <div className="loading-more">
+                <div className="loading-spinner"></div>
+                <p>Loading more products...</p>
+              </div>
+            )}
+            {!hasMore && products.length > 0 && (
+              <div className="no-more-products">
+                <p>No more products to load</p>
+              </div>
+            )}
+          </div>
         </>
       )}
     </div>
@@ -161,4 +193,3 @@ function Shop({ onCartClick }) {
 }
 
 export default Shop;
-

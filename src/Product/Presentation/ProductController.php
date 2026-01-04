@@ -36,19 +36,20 @@ class ProductController extends AbstractController
     public function list(Request $request): JsonResponse
     {
         $page = max(1, (int) $request->query->get('page', 1));
-        $query = new GetPaginatedProductsQuery($page);
+        $limit = max(1, (int) $request->query->get('limit', 20));
+        $query = new GetPaginatedProductsQuery($page, $limit);
         $result = $this->queryBus->dispatch($query);
 
-        $pageSize = 3;
-        $totalPages = (int) ceil($result['total'] / $pageSize);
+        $totalPages = (int) ceil($result['total'] / $limit);
 
         return $this->json([
             'items' => array_map(fn($product) => $this->productToArray($product), $result['items']),
             'pagination' => [
                 'page' => $page,
-                'pageSize' => $pageSize,
+                'pageSize' => $limit,
                 'totalItems' => $result['total'],
                 'totalPages' => $totalPages,
+                'hasMore' => $page < $totalPages,
             ],
         ]);
     }

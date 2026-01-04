@@ -50,8 +50,8 @@ class ApiClient {
   }
 
   // Products
-  async getProducts(page = 1) {
-    return this.request(`/products?page=${page}`);
+  async getProducts(page = 1, limit = 20) {
+    return this.request(`/products?page=${page}&limit=${limit}`);
   }
 
   async getProduct(id) {

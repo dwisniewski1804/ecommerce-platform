@@ -51,7 +51,7 @@ class ProductRepository extends ServiceEntityRepository implements ProductReposi
     /**
      * @return array{items: \App\Product\Domain\Product[], total: int}
      */
-    public function findPaginated(int $page, int $pageSize = 3): array
+    public function findPaginated(int $page, int $pageSize = 20): array
     {
         $qb = $this->createQueryBuilder('p')
             ->orderBy('p.createdAt', 'DESC');

@@ -233,37 +233,29 @@ body {
   cursor: not-allowed;
 }
 
-/* Pagination */
-.pagination {
+/* Infinite Scroll */
+.infinite-scroll-trigger {
+  min-height: 100px;
   display: flex;
   justify-content: center;
   align-items: center;
+  margin-top: 2rem;
+}
+
+.loading-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 1rem;
-  margin-top: 3rem;
-}
-
-.pagination-btn {
-  padding: 0.5rem 1rem;
-  background-color: #1a1a1a;
-  color: #e0e0e0;
-  border: 1px solid #2d2d2d;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.pagination-btn:hover:not(:disabled) {
-  background-color: #2d2d2d;
-  border-color: #4a9eff;
-}
-
-.pagination-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.pagination-info {
+  padding: 2rem;
   color: #999;
+}
+
+.no-more-products {
+  text-align: center;
+  padding: 2rem;
+  color: #666;
+  font-style: italic;
 }
 
 /* Cart Sidebar */
