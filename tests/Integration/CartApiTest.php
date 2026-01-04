@@ -7,6 +7,18 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class CartApiTest extends WebTestCase
 {
+    protected static function getKernelClass(): string
+    {
+        return \App\Kernel::class;
+    }
+
+    protected function setUp(): void
+    {
+        // Ensure test environment is set
+        $_SERVER['APP_ENV'] = 'test';
+        $_ENV['APP_ENV'] = 'test';
+        parent::setUp();
+    }
     public function testCreateCart(): void
     {
         $client = static::createClient();

@@ -7,6 +7,18 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class ProductApiTest extends WebTestCase
 {
+    protected static function getKernelClass(): string
+    {
+        return \App\Kernel::class;
+    }
+
+    protected function setUp(): void
+    {
+        // Ensure test environment is set
+        $_SERVER['APP_ENV'] = 'test';
+        $_ENV['APP_ENV'] = 'test';
+        parent::setUp();
+    }
     public function testCreateProductAndUniqueTitleCheck(): void
     {
         $client = static::createClient();
@@ -70,8 +82,8 @@ class ProductApiTest extends WebTestCase
             $this->assertEquals(201, $response->getStatusCode());
         }
 
-        // Get first page
-        $client->request('GET', '/api/v1/products?page=1');
+        // Get first page with limit=3
+        $client->request('GET', '/api/v1/products?page=1&limit=3');
         $response = json_decode($client->getResponse()->getContent(), true);
 
         $this->assertEquals(200, $client->getResponse()->getStatusCode());

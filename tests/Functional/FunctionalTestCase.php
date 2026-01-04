@@ -17,8 +17,17 @@ abstract class FunctionalTestCase extends WebTestCase
     protected Connection $connection;
     protected static bool $databaseInitialized = false;
 
+    protected static function getKernelClass(): string
+    {
+        return \App\Kernel::class;
+    }
+
     protected function setUp(): void
     {
+        // Ensure test environment is set
+        $_SERVER['APP_ENV'] = 'test';
+        $_ENV['APP_ENV'] = 'test';
+        
         parent::setUp();
         $this->client = static::createClient();
         
@@ -35,9 +44,9 @@ abstract class FunctionalTestCase extends WebTestCase
             self::$databaseInitialized = true;
         }
         
-        // Note: We don't use transactions here because Doctrine's flush() commits
-        // SQLite transactions don't work well with Doctrine's auto-flush behavior
-        // Instead, we'll clear tables in tearDown() for reliable test isolation
+        // Clear database BEFORE each test to ensure clean state
+        // This ensures test isolation even if previous test failed
+        $this->clearDatabase();
     }
 
     protected function tearDown(): void
@@ -60,22 +69,41 @@ abstract class FunctionalTestCase extends WebTestCase
     private function clearDatabase(): void
     {
         // Clear all tables to ensure clean state between tests
-        // SQLite doesn't support TRUNCATE, so we use DELETE
+        // Use TRUNCATE for PostgreSQL (faster) or DELETE for SQLite
+        $platform = $this->connection->getDatabasePlatform();
+        $isPostgres = $platform instanceof \Doctrine\DBAL\Platforms\PostgreSQLPlatform;
+        
         try {
-            // Disable foreign key checks temporarily for SQLite
-            $this->connection->executeStatement('PRAGMA foreign_keys = OFF');
-            
-            $this->connection->executeStatement('DELETE FROM cart_items');
-            $this->connection->executeStatement('DELETE FROM carts');
-            $this->connection->executeStatement('DELETE FROM products');
-            
-            // Reset auto-increment sequences
-            $this->connection->executeStatement('DELETE FROM sqlite_sequence WHERE name IN (\'cart_items\')');
-            
-            // Re-enable foreign key checks
-            $this->connection->executeStatement('PRAGMA foreign_keys = ON');
+            if ($isPostgres) {
+                // PostgreSQL: Use TRUNCATE CASCADE for faster cleanup
+                $this->connection->executeStatement('TRUNCATE TABLE cart_items, carts, products RESTART IDENTITY CASCADE');
+            } else {
+                // SQLite: Disable foreign key checks temporarily
+                try {
+                    $this->connection->executeStatement('PRAGMA foreign_keys = OFF');
+                } catch (\Exception $e) {
+                    // Ignore if not SQLite
+                }
+                
+                $this->connection->executeStatement('DELETE FROM cart_items');
+                $this->connection->executeStatement('DELETE FROM carts');
+                $this->connection->executeStatement('DELETE FROM products');
+                
+                // Reset auto-increment sequences for SQLite
+                try {
+                    $this->connection->executeStatement('DELETE FROM sqlite_sequence WHERE name IN (\'cart_items\')');
+                } catch (\Exception $e) {
+                    // Ignore if not SQLite
+                }
+                
+                try {
+                    $this->connection->executeStatement('PRAGMA foreign_keys = ON');
+                } catch (\Exception $e) {
+                    // Ignore if not SQLite
+                }
+            }
         } catch (\Exception $e) {
-            // If foreign keys pragma fails (not SQLite), just delete
+            // Fallback: just delete if TRUNCATE fails
             try {
                 $this->connection->executeStatement('DELETE FROM cart_items');
                 $this->connection->executeStatement('DELETE FROM carts');
