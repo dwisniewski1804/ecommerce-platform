@@ -4,7 +4,7 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 module.exports = {
   entry: './src/index.js',
   output: {
-    path: path.resolve(__dirname, '../public/build'),
+    path: path.resolve('/var/www/html/public/build'),
     filename: 'bundle.js',
     clean: true,
     publicPath: '/build/',
