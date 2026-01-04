@@ -37,14 +37,14 @@ module.exports = {
     extensions: ['.js', '.jsx'],
   },
   devServer: {
-    static: {
-      directory: path.join(__dirname, 'public'),
-    },
+    static: false, // Don't serve static files, use HtmlWebpackPlugin output
     port: 3000,
     host: '0.0.0.0', // Allow external connections in Docker
     hot: true,
     allowedHosts: 'all', // Allow all hosts for Docker networking
-    historyApiFallback: true, // Enable client-side routing
+    historyApiFallback: {
+      index: '/index.html', // Fallback to index.html for client-side routing
+    },
     proxy: {
       '/api': {
         target: process.env.API_URL || 'http://nginx:80',
