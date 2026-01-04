@@ -19,24 +19,24 @@ final class Version20240101000001 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        // Products table
+        // Products table (PostgreSQL compatible)
         $this->addSql('CREATE TABLE products (
             id VARCHAR(36) NOT NULL PRIMARY KEY,
             title VARCHAR(255) NOT NULL UNIQUE,
             price_cents INTEGER NOT NULL,
-            created_at DATETIME NOT NULL,
-            updated_at DATETIME
+            created_at TIMESTAMP NOT NULL,
+            updated_at TIMESTAMP
         )');
 
         // Carts table
         $this->addSql('CREATE TABLE carts (
             id VARCHAR(36) NOT NULL PRIMARY KEY,
-            created_at DATETIME NOT NULL
+            created_at TIMESTAMP NOT NULL
         )');
 
-        // Cart items table
+        // Cart items table (PostgreSQL compatible)
         $this->addSql('CREATE TABLE cart_items (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             cart_id VARCHAR(36) NOT NULL,
             product_id VARCHAR(36) NOT NULL,
             qty INTEGER NOT NULL,
