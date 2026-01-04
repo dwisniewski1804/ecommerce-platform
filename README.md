@@ -41,40 +41,83 @@ A REST API for Product Catalog and Shopping Cart management built with Symfony 7
 - Make (optional, for convenience commands)
 - Node.js 20+ (for frontend development, or use Docker)
 
-## Quick Start
+## Installation & Quick Start
 
-1. **Start the application**:
-   ```bash
-   make up
-   ```
-   Or manually:
+### Full Installation (Recommended)
+
+The `make up` command handles everything automatically:
+```bash
+make up
+```
+
+This will:
+1. Start all Docker services (PHP, Nginx, PostgreSQL master/replica, Redis, Frontend)
+2. Install PHP dependencies (`composer install`)
+3. Run database migrations
+4. Install and build frontend dependencies
+
+### Manual Installation
+
+If you prefer to install manually:
+
+1. **Start Docker services**:
    ```bash
    docker-compose up -d
+   ```
+
+2. **Install PHP dependencies**:
+   ```bash
    docker-compose exec php composer install
+   ```
+
+3. **Run database migrations**:
+   ```bash
    docker-compose exec php bin/console doctrine:migrations:migrate --no-interaction
    ```
 
-   **To use a different port**, set the `APP_PORT` environment variable:
+4. **Install and build frontend**:
    ```bash
-   APP_PORT=3000 docker-compose up -d
-   ```
-   Or add it to your `.env` file:
-   ```
-   APP_PORT=3000
+   docker-compose run --rm node npm install
+   docker-compose run --rm node npm run build
    ```
 
-2. **Access the application**:
-   - **Frontend**: `http://localhost:${FRONTEND_PORT:-3000}` (configurable via `FRONTEND_PORT`)
-   - **Backend API**: `http://localhost:${APP_PORT:-8080}` (configurable via `APP_PORT`)
-   - **API v1 Base URL**: `http://localhost:${APP_PORT:-8080}/api/v1`
-   - **Interactive API Documentation (Swagger UI)**: `http://localhost:${APP_PORT:-8080}/api-docs`
-   - **OpenAPI Specification**: 
-     - YAML: `http://localhost:${APP_PORT:-8080}/api-docs/openapi.yaml`
-     - JSON: `http://localhost:${APP_PORT:-8080}/api-docs/openapi.json`
-   
-   **Note**: The frontend runs as a separate service on port 3000 and automatically proxies API requests to the backend.
+### Configuration
 
-3. **Run tests**:
+**To use different ports**, set environment variables:
+```bash
+APP_PORT=3000 FRONTEND_PORT=3001 docker-compose up -d
+```
+
+Or add them to your `.env` file:
+```
+APP_PORT=3000
+FRONTEND_PORT=3001
+```
+
+**Default ports:**
+- Backend API: `8080`
+- Frontend: `3000`
+- PostgreSQL Master: `5432`
+- PostgreSQL Replica: `5433`
+- Redis: `6379`
+
+### Access the Application
+
+After installation, access the application at:
+
+- **Frontend**: `http://localhost:${FRONTEND_PORT:-3000}` (configurable via `FRONTEND_PORT`)
+- **Backend API**: `http://localhost:${APP_PORT:-8080}` (configurable via `APP_PORT`)
+- **API v1 Base URL**: `http://localhost:${APP_PORT:-8080}/api/v1`
+- **Interactive API Documentation (Swagger UI)**: `http://localhost:${APP_PORT:-8080}/api-docs`
+- **OpenAPI Specification**: 
+  - YAML: `http://localhost:${APP_PORT:-8080}/api-docs/openapi.yaml`
+  - JSON: `http://localhost:${APP_PORT:-8080}/api-docs/openapi.json`
+
+**Note**: The frontend runs as a separate service and automatically proxies API requests to the backend.
+
+### Verify Installation
+
+**Run tests** to verify everything is working:
    ```bash
    make test
    ```
