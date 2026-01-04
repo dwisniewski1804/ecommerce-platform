@@ -7,7 +7,7 @@ module.exports = {
     path: path.resolve('/var/www/html/public/build'),
     filename: 'bundle.js',
     clean: true,
-    publicPath: '/build/',
+    publicPath: '/', // Use root path for dev server
   },
   module: {
     rules: [
@@ -37,7 +37,10 @@ module.exports = {
     extensions: ['.js', '.jsx'],
   },
   devServer: {
-    static: false, // Don't serve static files, use HtmlWebpackPlugin output
+    static: {
+      directory: path.join(__dirname, 'public'),
+      publicPath: '/',
+    },
     port: 3000,
     host: '0.0.0.0', // Allow external connections in Docker
     hot: true,
@@ -45,6 +48,7 @@ module.exports = {
     historyApiFallback: {
       index: '/index.html', // Fallback to index.html for client-side routing
     },
+    open: false, // Don't open browser automatically
     proxy: {
       '/api': {
         target: process.env.API_URL || 'http://nginx:80',
