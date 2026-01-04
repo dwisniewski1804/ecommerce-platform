@@ -90,13 +90,13 @@ class CartControllerTest extends FunctionalTestCase
         $this->assertEquals(2000, $response['items'][0]['lineTotal']);
     }
 
-    public function testAddItemOverwritesQuantity(): void
+    public function testAddItemIncrementsQuantity(): void
     {
         // Create product
         $this->client->request('POST', '/api/v1/products', [], [], [
             'CONTENT_TYPE' => 'application/json',
         ], json_encode([
-            'title' => 'Overwrite Product',
+            'title' => 'Increment Product',
             'price' => 1000,
         ]));
         $product = json_decode($this->client->getResponse()->getContent(), true);
@@ -114,7 +114,7 @@ class CartControllerTest extends FunctionalTestCase
             'qty' => 3,
         ]));
 
-        // Add same item with qty 5 (should overwrite, not increment)
+        // Add same item with qty 5 (should increment to 8, not overwrite)
         $this->client->request('POST', "/api/v1/carts/$cartId/items", [], [], [
             'CONTENT_TYPE' => 'application/json',
         ], json_encode([
@@ -122,14 +122,14 @@ class CartControllerTest extends FunctionalTestCase
             'qty' => 5,
         ]));
 
-        // Verify quantity is 5, not 8
+        // Verify quantity is 8 (3 + 5), not 5
         $this->client->request('GET', "/api/v1/carts/$cartId");
         $response = json_decode($this->client->getResponse()->getContent(), true);
         $this->assertIsArray($response);
         $this->assertArrayHasKey('items', $response);
         $this->assertCount(1, $response['items']);
-        $this->assertEquals(5, $response['items'][0]['qty']);
-        $this->assertEquals(5000, $response['totalPrice']); // 1000 * 5
+        $this->assertEquals(8, $response['items'][0]['qty']);
+        $this->assertEquals(8000, $response['totalPrice']); // 1000 * 8
     }
 
     public function testAddItemWithInvalidQuantityReturns422(): void

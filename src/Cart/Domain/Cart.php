@@ -53,8 +53,15 @@ class Cart
 
         $existingItem = $this->findItemByProduct($product);
         if ($existingItem) {
-            // Overwrite quantity (idempotent behavior)
-            $existingItem->setQuantity($quantity);
+            // Increment quantity when adding the same product again
+            $newQuantity = $existingItem->getQuantity() + $quantity;
+            
+            // Ensure new quantity doesn't exceed maximum of 10
+            if ($newQuantity > 10) {
+                throw new \DomainException('Quantity cannot exceed 10. Current quantity: ' . $existingItem->getQuantity() . ', trying to add: ' . $quantity);
+            }
+            
+            $existingItem->setQuantity($newQuantity);
         } else {
             $cartItem = new \App\Cart\Domain\CartItem($this, $product, $quantity);
             $this->items[] = $cartItem;

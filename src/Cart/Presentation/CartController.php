@@ -74,7 +74,7 @@ class CartController extends AbstractController
             if (str_contains($e->getMessage(), 'not found')) {
                 return $this->errorResponse('NOT_FOUND', $e->getMessage(), Response::HTTP_NOT_FOUND);
             }
-            if (str_contains($e->getMessage(), 'at most 3') || str_contains($e->getMessage(), 'between 1 and 10')) {
+            if (str_contains($e->getMessage(), 'at most 3') || str_contains($e->getMessage(), 'between 1 and 10') || str_contains($e->getMessage(), 'cannot exceed 10')) {
                 return $this->errorResponse('VALIDATION_ERROR', $e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
             }
             return $this->errorResponse('ERROR', $e->getMessage(), Response::HTTP_BAD_REQUEST);
