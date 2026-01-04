@@ -411,6 +411,42 @@ Feature files are located in `features/` directory.
 
 ## Development
 
+### Frontend Development
+
+The React frontend is located in the `frontend/` directory and uses Webpack for building.
+
+**Build frontend:**
+```bash
+make frontend-build
+```
+
+Or manually:
+```bash
+docker-compose run --rm node npm run build
+```
+
+**Development mode (watch for changes):**
+```bash
+make frontend-dev
+```
+
+Or manually:
+```bash
+docker-compose run --rm node npm run dev
+```
+
+**Install frontend dependencies:**
+```bash
+make frontend-install
+```
+
+Or manually:
+```bash
+docker-compose run --rm node npm install
+```
+
+The frontend is automatically built when you run `make up`. The built files are output to `public/build/` and served by Symfony.
+
 ### Database Migrations
 
 Run migrations:
