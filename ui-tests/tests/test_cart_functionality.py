@@ -156,7 +156,7 @@ async def test_cart_badge_shows_item_count(page: Page):
     await page.wait_for_selector('.product-card', timeout=10000)
     
     # Add product to cart
-    await page.locator('.product-add-to-cart').first().click()
+    await page.locator('.product-add-to-cart').first.click()
     await page.wait_for_timeout(1500)
     
     # Check badge appears with count
@@ -177,7 +177,7 @@ async def test_remove_item_from_cart(page: Page):
     await page.wait_for_selector('.product-card', timeout=10000)
     
     # Add product to cart
-    await page.locator('.product-add-to-cart').first().click()
+    await page.locator('.product-add-to-cart').first.click()
     await page.wait_for_timeout(1500)
     
     # Open cart

@@ -43,7 +43,7 @@ async def test_admin_create_product_button(page: Page):
     await page.wait_for_selector('.admin-header, .product-list', timeout=10000)
     
     # Look for create product button
-    create_button = page.get_by_role('button', name=re.compile('Create Product', re.I))
+    create_button = page.get_by_role('button', name='Create Product')
     if await create_button.count() > 0:
         await expect(create_button).to_be_visible()
 
