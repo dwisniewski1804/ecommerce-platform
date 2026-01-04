@@ -92,8 +92,8 @@ class ProductControllerTest extends FunctionalTestCase
             ]));
         }
 
-        // Get first page
-        $this->client->request('GET', '/api/v1/products?page=1');
+        // Get first page with limit=3
+        $this->client->request('GET', '/api/v1/products?page=1&limit=3');
         $this->assertEquals(200, $this->client->getResponse()->getStatusCode());
         
         $response = json_decode($this->client->getResponse()->getContent(), true);
@@ -106,8 +106,8 @@ class ProductControllerTest extends FunctionalTestCase
         $this->assertEquals(5, $response['pagination']['totalItems']);
         $this->assertEquals(2, $response['pagination']['totalPages']);
 
-        // Get second page
-        $this->client->request('GET', '/api/v1/products?page=2');
+        // Get second page with limit=3
+        $this->client->request('GET', '/api/v1/products?page=2&limit=3');
         $response = json_decode($this->client->getResponse()->getContent(), true);
         $this->assertIsArray($response);
         $this->assertArrayHasKey('items', $response);
