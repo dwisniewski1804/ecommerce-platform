@@ -52,12 +52,14 @@ A REST API for Product Catalog and Shopping Cart management built with Symfony 7
    APP_PORT=3000
    ```
 
-2. **Access the application** (default port 8080, configurable via `APP_PORT`):
-   - **React Frontend**: `http://localhost:${APP_PORT:-8080}/` (single-page application)
-   - **API Base URL**: `http://localhost:${APP_PORT:-8080}`
+2. **Access the application**:
+   - **Frontend (separate service)**: `http://localhost:${FRONTEND_PORT:-3000}` (configurable via `FRONTEND_PORT`)
+   - **Backend API**: `http://localhost:${APP_PORT:-8080}` (configurable via `APP_PORT`)
    - **API v1 Base URL**: `http://localhost:${APP_PORT:-8080}/api/v1`
    - **Interactive API Documentation (Swagger UI)**: `http://localhost:${APP_PORT:-8080}/api-docs`
    - **OpenAPI Specification (YAML)**: `http://localhost:${APP_PORT:-8080}/api-docs/openapi.yaml`
+   
+   **Note**: The frontend runs as a separate service on port 3000 and automatically proxies API requests to the backend. This allows independent scaling in Kubernetes.
    - **OpenAPI Specification (JSON)**: `http://localhost:${APP_PORT:-8080}/api-docs/openapi.json`
 
 3. **Run tests**:
