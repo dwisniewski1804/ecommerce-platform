@@ -236,20 +236,72 @@ make test-performance
 ```
 .
 ├── src/
-│   ├── Product/          # Product Module (Hexagonal Architecture)
-│   ├── Cart/              # Cart Module (Hexagonal Architecture)
-│   └── Shared/            # Shared Module (Money, Buses)
+│   ├── Product/                    # Product Module (Hexagonal Architecture)
+│   │   ├── Domain/                # Product domain entities and business logic
+│   │   ├── Application/           # Product use cases (Commands/Queries)
+│   │   ├── Infrastructure/         # Product persistence adapters (Doctrine)
+│   │   └── Presentation/           # Product API controllers
+│   ├── Cart/                      # Cart Module (Hexagonal Architecture)
+│   │   ├── Domain/                 # Cart domain entities and business logic
+│   │   ├── Application/           # Cart use cases (Commands/Queries)
+│   │   ├── Infrastructure/        # Cart persistence adapters (Doctrine, Redis cache)
+│   │   └── Presentation/          # Cart API controllers
+│   ├── Shared/                     # Shared Module
+│   │   ├── Domain/                 # Shared value objects (Money)
+│   │   ├── Application/           # Shared interfaces (CommandBus, QueryBus)
+│   │   ├── Infrastructure/        # Shared implementations (SimpleCommandBus, SimpleQueryBus)
+│   │   └── Presentation/          # Shared controllers (Documentation)
+│   ├── Command/                    # Symfony console commands
+│   │   └── LoadLargeFixturesCommand.php
+│   └── DataFixtures/               # Database fixtures
+│       ├── AppFixtures.php         # Development fixtures (10 products)
+│       └── LargeGameFixtures.php   # Large scale fixtures (10,000 products)
 ├── tests/
-│   ├── Unit/              # Unit tests
-│   ├── Functional/        # Functional tests
-│   ├── Integration/       # Integration tests
-│   ├── Performance/       # Performance tests
-│   └── Behat/             # BDD tests
-├── ui-tests/              # Playwright UI tests (Python)
-├── frontend/              # React frontend application
-├── migrations/            # Database migrations
-├── docs/                  # Documentation
-└── docker-compose.yml     # Docker configuration
+│   ├── Unit/                       # Unit tests for domain rules
+│   │   └── Domain/
+│   ├── Functional/                 # Functional tests for API endpoints
+│   ├── Integration/               # Integration tests
+│   ├── Performance/                # Performance tests for API endpoints
+│   └── Behat/                      # BDD tests (Behat)
+│       ├── CartContext.php
+│       ├── ProductContext.php
+│       └── FeatureContext.php
+├── ui-tests/                       # Playwright UI tests (Python)
+│   ├── tests/                      # Test files
+│   ├── conftest.py                 # Pytest configuration
+│   └── requirements.txt            # Python dependencies
+├── frontend/                       # React frontend application
+│   ├── src/
+│   │   ├── components/             # React components (Shop, Cart, Admin)
+│   │   ├── services/               # API client
+│   │   └── utils/                  # Utilities (event system)
+│   ├── public/                     # Static assets
+│   └── webpack.config.js           # Webpack configuration
+├── config/                         # Symfony configuration
+│   ├── packages/                   # Package configurations
+│   │   ├── doctrine.yaml           # Doctrine ORM configuration
+│   │   ├── cache.yaml              # Cache configuration (Redis)
+│   │   └── test/                   # Test environment configuration
+│   └── routes.yaml                 # Route definitions
+├── migrations/                     # Database migrations
+├── docker/                         # Docker configuration files
+│   ├── nginx/                      # Nginx configuration
+│   └── postgresql/                 # PostgreSQL replication scripts
+├── docs/                           # Documentation
+│   ├── read-write-separation.md
+│   └── postgresql-replication-setup.md
+├── data/                           # Data files
+│   └── games_10k.csv               # Large scale fixtures CSV
+├── features/                       # Behat feature files (Gherkin)
+│   ├── products.feature
+│   └── carts.feature
+├── docker-compose.yml              # Docker services configuration
+├── Dockerfile                      # PHP application Docker image
+├── Makefile                        # Convenience commands
+├── phpmd.xml                      # PHPMD configuration
+├── phpunit.xml.dist               # PHPUnit configuration
+├── openapi.yaml                    # OpenAPI specification
+└── load_games.php                  # Bulk fixture loading script
 ```
 
 ## Architecture
