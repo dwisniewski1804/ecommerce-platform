@@ -468,6 +468,20 @@ Or manually:
 docker-compose exec php bin/console doctrine:migrations:migrate
 ```
 
+### Development Fixtures
+
+Load sample data for development:
+```bash
+make fixtures
+```
+
+Or manually:
+```bash
+docker-compose exec php bin/console doctrine:fixtures:load --no-interaction
+```
+
+This will populate the database with 10 sample products (GOG games) for testing and development purposes.
+
 ### Stopping the Application
 
 ```bash

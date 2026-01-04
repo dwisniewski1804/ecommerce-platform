@@ -27,6 +27,7 @@
     },
     "require-dev": {
         "behat/behat": "^3.29",
+        "doctrine/doctrine-fixtures-bundle": "^4.3",
         "friends-of-behat/symfony-extension": "^2.6",
         "phpmd/phpmd": "^2.15",
         "phpunit/phpunit": "^11.0",
