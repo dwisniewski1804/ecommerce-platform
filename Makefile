@@ -36,7 +36,7 @@ lint: ## Run PHP Mess Detector
 	docker-compose exec php composer phpmd
 
 frontend-build: ## Build React frontend
-	docker-compose run --rm node npm run build
+	docker-compose run --rm node sh -c "cd /app && npm install && npm run build"
 
 frontend-dev: ## Watch and build React frontend in development mode
 	docker-compose run --rm node npm run dev
