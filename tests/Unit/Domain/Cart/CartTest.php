@@ -48,7 +48,7 @@ class CartTest extends TestCase
         $this->assertEquals(8000, $cart->calculateTotalPrice()->getCents());
     }
 
-    public function testAddItemOverwritesQuantityIfProductExists(): void
+    public function testAddItemIncrementsQuantityIfProductExists(): void
     {
         $cart = new Cart();
         $product = $this->createProduct('1', 'Product 1', 1000);
