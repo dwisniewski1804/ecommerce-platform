@@ -16,9 +16,14 @@ services:
     App\Product\Domain\Repository\ProductRepositoryInterface:
         alias: App\Product\Infrastructure\Persistence\ProductRepository
 
-    # Cart Module - Repository Port -> Adapter
+    # Cart Module - Repository Port -> Adapter (with Redis caching)
+    App\Cart\Infrastructure\Persistence\CachedCartRepository:
+        arguments:
+            $repository: '@App\Cart\Infrastructure\Persistence\CartRepository'
+            $cache: '@cache.cart'
+
     App\Cart\Domain\Repository\CartRepositoryInterface:
-        alias: App\Cart\Infrastructure\Persistence\CartRepository
+        alias: App\Cart\Infrastructure\Persistence\CachedCartRepository
 
     # Product Module - Command Handlers
     App\Product\Application\Command\:
