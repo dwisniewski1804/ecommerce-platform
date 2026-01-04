@@ -15,3 +15,8 @@ controllers_shared:
         path: ../src/Shared/Presentation/
         namespace: App\Shared\Presentation
     type: attribute
+
+# React app route - must be last to avoid conflicts
+app_controller:
+    resource: ../src/Shared/Presentation/AppController.php
+    type: attribute
