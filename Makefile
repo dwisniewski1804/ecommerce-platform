@@ -38,8 +38,11 @@ lint: ## Run PHP Mess Detector
 frontend-build: ## Build React frontend
 	docker-compose run --rm node sh -c "cd /app && npm install && npm run build"
 
-frontend-dev: ## Watch and build React frontend in development mode
-	docker-compose run --rm node npm run dev
+frontend-dev: ## Start frontend dev server on separate port
+	docker-compose up -d frontend
+
+frontend-stop: ## Stop frontend dev server
+	docker-compose stop frontend
 
 frontend-install: ## Install frontend dependencies
 	docker-compose run --rm node npm install

@@ -424,20 +424,34 @@ Feature files are located in `features/` directory.
 
 The React frontend is located in the `frontend/` directory and uses Webpack for building.
 
-**Build frontend:**
+**Build frontend (for production):**
 ```bash
 make frontend-build
 ```
 
 Or manually:
 ```bash
-docker-compose run --rm node npm run build
+docker-compose run --rm node sh -c "cd /app && npm install && npm run build"
 ```
 
-**Development mode (watch for changes):**
+**Development mode (separate service on port 3000):**
 ```bash
 make frontend-dev
 ```
+
+Or manually:
+```bash
+docker-compose up -d frontend
+```
+
+The frontend will be available at `http://localhost:3000` (or the port specified by `FRONTEND_PORT` environment variable).
+
+**To use a different port:**
+```bash
+FRONTEND_PORT=3001 docker-compose up -d frontend
+```
+
+The frontend service runs independently and can be scaled separately in Kubernetes. It automatically proxies API requests to the backend service.
 
 Or manually:
 ```bash

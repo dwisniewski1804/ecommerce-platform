@@ -38,14 +38,17 @@ module.exports = {
   },
   devServer: {
     static: {
-      directory: path.join(__dirname, '../public'),
+      directory: path.join(__dirname, 'public'),
     },
     port: 3000,
+    host: '0.0.0.0', // Allow external connections in Docker
     hot: true,
+    allowedHosts: 'all', // Allow all hosts for Docker networking
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: process.env.API_URL || 'http://nginx:80',
         changeOrigin: true,
+        secure: false,
       },
     },
   },
